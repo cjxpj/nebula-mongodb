@@ -1,0 +1,812 @@
+<link rel="stylesheet" href="./style.css">
+
+<div class="host">
+  <div class="conn-card">
+    <div class="conn-row">
+      <div class="nb-field conn-f conn-uri">
+        <label for="cUri">连接地址</label>
+        <input id="cUri" type="text" placeholder="mongodb://user:pass@127.0.0.1:27017/" autocomplete="off">
+      </div>
+      <div class="nb-field conn-f conn-db">
+        <label for="cDb">默认库名</label>
+        <input id="cDb" type="text" placeholder="可留空" autocomplete="off">
+      </div>
+      <div class="conn-ops">
+        <button id="btnConn" class="nb-btn nb-btn-primary" type="button">连接</button>
+        <button id="btnDisc" class="nb-btn" type="button" disabled>断开</button>
+      </div>
+    </div>
+    <div id="connStatus" class="nb-hint conn-status">未连接</div>
+  </div>
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <div class="side-block">
+        <div class="side-head">
+          <span class="side-title">数据库</span>
+          <button id="btnDbs" class="nb-btn nb-btn-small" type="button" disabled>刷新</button>
+        </div>
+        <div id="dbList" class="side-list side-dbs">
+          <div class="side-empty">连接后加载数据库</div>
+        </div>
+      </div>
+      <div class="side-block side-cols">
+        <div class="side-head">
+          <span class="side-title">集合</span>
+          <span class="side-ops">
+            <button id="btnAddCol" class="nb-btn nb-btn-small" type="button" disabled>新建</button>
+            <button id="btnCols" class="nb-btn nb-btn-small" type="button" disabled>刷新</button>
+          </span>
+        </div>
+        <div id="colList" class="side-list">
+          <div class="side-empty">连接后选择数据库</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="tabs">
+        <button id="tabDocs" class="tab on" type="button">文档</button>
+        <button id="tabAgg" class="tab" type="button">聚合查询</button>
+        <div class="tab-ops">
+          <label class="nb-check"><input id="autoRefresh" type="checkbox" checked> 实时刷新 3 秒</label>
+          <button id="btnRefresh" class="nb-btn nb-btn-small" type="button" disabled>刷新</button>
+        </div>
+      </div>
+
+      <div id="docsPanel" class="panel">
+        <div class="panel-bar">
+          <span id="colTitle" class="panel-title">未选择集合</span>
+          <span id="colMeta" class="nb-hint"></span>
+          <div class="panel-ops">
+            <button id="btnAddDoc" class="nb-btn nb-btn-primary nb-btn-small" type="button" disabled>新增文档</button>
+            <button id="btnDropCol" class="nb-btn nb-btn-small nb-btn-danger" type="button" disabled>删除集合</button>
+          </div>
+        </div>
+        <div class="query-bar">
+          <div class="nb-field q-field">
+            <label for="filterInput">筛选 JSON</label>
+            <input id="filterInput" type="text" placeholder="{}" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="nb-field q-field">
+            <label for="sortInput">排序 JSON</label>
+            <input id="sortInput" type="text" placeholder='例如 {"_id":-1}' autocomplete="off" spellcheck="false">
+          </div>
+          <button id="btnQuery" class="nb-btn nb-btn-primary nb-btn-small" type="button" disabled>查询</button>
+        </div>
+        <div id="docsError" class="nb-error panel-error" hidden></div>
+        <div id="docsGridWrap" class="grid-wrap">
+          <div class="empty-tip">在左侧选择集合查看文档；支持 JSON 筛选、排序、新增、修改与删除。</div>
+        </div>
+        <div id="pager" class="pager" hidden>
+          <button id="pgPrev" class="nb-btn nb-btn-small" type="button">上一页</button>
+          <span id="pgInfo" class="nb-hint"></span>
+          <button id="pgNext" class="nb-btn nb-btn-small" type="button">下一页</button>
+          <select id="pageSize" class="nb-select pg-size" aria-label="每页条数">
+            <option value="20">20 条/页</option>
+            <option value="50" selected>50 条/页</option>
+            <option value="100">100 条/页</option>
+            <option value="200">200 条/页</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="aggPanel" class="panel" hidden>
+        <div class="sql-bar">
+          <button id="btnRunAgg" class="nb-btn nb-btn-primary nb-btn-small" type="button" disabled>执行聚合</button>
+          <span class="nb-hint">针对当前集合，输入 JSON 管道数组，例如 [{"$match":{}}]</span>
+        </div>
+        <textarea id="aggInput" class="sql-input" spellcheck="false" placeholder='[{"$match":{}},{"$limit":50}]'></textarea>
+        <div id="aggResult" class="sql-result"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="docModal" class="nb-modal" hidden>
+  <div class="nb-dialog doc-dialog" role="dialog" aria-modal="true">
+    <div class="nb-dialog-head">
+      <h3 id="docTitle">新增文档</h3>
+      <button id="docClose" class="nb-dialog-close" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="nb-dialog-body">
+      <div class="nb-hint">输入 JSON 对象；日期 / ObjectId 等扩展类型按 MongoDB 扩展 JSON 写法。</div>
+      <textarea id="docInput" class="doc-input" spellcheck="false" placeholder='{"name": "张三", "age": 18}'></textarea>
+      <div id="docError" class="nb-error"></div>
+    </div>
+    <div class="nb-dialog-foot">
+      <button id="docCancel" class="nb-btn" type="button">取消</button>
+      <button id="docSave" class="nb-btn nb-btn-primary" type="button">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="nb-toast"></div>
+
+<script>
+(async function () {
+  const nebula = await window.__nebulaReady
+  const api = nebula.apiPost
+  const $ = (id) => document.getElementById(id)
+  const STORE_KEY = 'nebula_mongo_conn'
+
+  const state = {
+    connected: false,
+    databases: [],
+    currentDb: '',
+    collections: [],
+    currentCollection: '',
+    docs: [],
+    total: 0,
+    skip: 0,
+    limit: 50,
+    filter: '{}',
+    sort: '',
+    busy: false,
+    tab: 'docs',
+    docMode: 'add',
+    docEditing: null,
+  }
+
+  let toastTimer = 0
+
+  function toast(msg, isErr) {
+    const el = $('toast')
+    el.textContent = msg
+    el.className = 'nb-toast' + (isErr ? ' err' : '')
+    el.style.display = 'block'
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => { el.style.display = 'none' }, 2800)
+  }
+
+  function call(type, data, timeout) {
+    return api({ type, data: data || {} }, { noRetry: true, timeout: timeout || 30000 })
+  }
+
+  function errText(e) {
+    return e && e.message ? e.message : String(e || '未知错误')
+  }
+
+  function loadConnForm() {
+    let conf = {}
+    try { conf = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {} } catch (e) { conf = {} }
+    $('cUri').value = conf.uri || 'mongodb://127.0.0.1:27017/'
+    $('cDb').value = conf.database || ''
+  }
+
+  function saveConnForm() {
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      uri: $('cUri').value.trim(),
+      database: $('cDb').value.trim(),
+    }))
+  }
+
+  function setUI() {
+    $('btnConn').disabled = state.busy
+    $('btnDisc').disabled = !state.connected || state.busy
+    $('btnDbs').disabled = !state.connected || state.busy
+    $('btnCols').disabled = !state.connected || !state.currentDb || state.busy
+    $('btnAddCol').disabled = !state.connected || !state.currentDb || state.busy
+    $('btnRefresh').disabled = !state.connected || state.busy
+    $('btnAddDoc').disabled = !state.connected || !state.currentCollection || state.busy
+    $('btnDropCol').disabled = !state.connected || !state.currentCollection || state.busy
+    $('btnQuery').disabled = !state.connected || !state.currentCollection || state.busy
+    $('btnRunAgg').disabled = !state.connected || !state.currentCollection || state.busy
+    $('autoRefresh').disabled = !state.connected
+  }
+
+  function setStatus(text) {
+    $('connStatus').textContent = text
+  }
+
+  function showError(msg) {
+    const el = $('docsError')
+    if (!msg) {
+      el.hidden = true
+      el.textContent = ''
+      return
+    }
+    el.hidden = false
+    el.textContent = msg
+  }
+
+  function showTab(tab) {
+    state.tab = tab
+    $('tabDocs').classList.toggle('on', tab === 'docs')
+    $('tabAgg').classList.toggle('on', tab === 'agg')
+    $('docsPanel').hidden = tab !== 'docs'
+    $('aggPanel').hidden = tab !== 'agg'
+  }
+
+  function renderDatabases() {
+    const box = $('dbList')
+    box.innerHTML = ''
+    if (!state.connected) {
+      box.innerHTML = '<div class="side-empty">连接后加载数据库</div>'
+      return
+    }
+    if (!state.databases.length) {
+      box.innerHTML = '<div class="side-empty">没有数据库</div>'
+      return
+    }
+    for (const name of state.databases) {
+      const el = document.createElement('div')
+      el.className = 'side-item' + (name === state.currentDb ? ' on' : '')
+      el.title = name
+      el.textContent = name
+      el.addEventListener('click', () => selectDatabase(name))
+      box.appendChild(el)
+    }
+  }
+
+  function renderCollections() {
+    const box = $('colList')
+    box.innerHTML = ''
+    if (!state.connected) {
+      box.innerHTML = '<div class="side-empty">连接后选择数据库</div>'
+      return
+    }
+    if (!state.currentDb) {
+      box.innerHTML = '<div class="side-empty">请先选择数据库</div>'
+      return
+    }
+    if (!state.collections.length) {
+      box.innerHTML = '<div class="side-empty">该数据库没有集合</div>'
+      return
+    }
+    for (const c of state.collections) {
+      const el = document.createElement('div')
+      el.className = 'side-item' + (c.name === state.currentCollection ? ' on' : '')
+      el.title = c.name
+      const icon = document.createElement('span')
+      icon.className = 'side-icon'
+      icon.textContent = c.type === 'view' ? '◈' : '▤'
+      const name = document.createElement('span')
+      name.className = 'side-name'
+      name.textContent = c.name
+      el.appendChild(icon)
+      el.appendChild(name)
+      el.addEventListener('click', () => selectCollection(c.name))
+      box.appendChild(el)
+    }
+  }
+
+  function formatValue(v) {
+    if (v === null || v === undefined) return 'NULL'
+    if (typeof v === 'object') {
+      try { return JSON.stringify(v) } catch (e) { return String(v) }
+    }
+    return String(v)
+  }
+
+  function isNullValue(v) {
+    return v === null || v === undefined
+  }
+
+  function collectColumns(docs) {
+    const cols = []
+    const seen = new Set()
+    for (const doc of docs) {
+      if (!doc || typeof doc !== 'object') continue
+      for (const k of Object.keys(doc)) {
+        if (!seen.has(k)) {
+          seen.add(k)
+          cols.push(k)
+        }
+      }
+    }
+    if (seen.has('_id')) {
+      const idx = cols.indexOf('_id')
+      if (idx > 0) {
+        cols.splice(idx, 1)
+        cols.unshift('_id')
+      }
+    }
+    return cols
+  }
+
+  function renderDocTable(wrap, docs, withOps) {
+    wrap.innerHTML = ''
+    const columns = collectColumns(docs)
+    if (!columns.length) {
+      const tip = document.createElement('div')
+      tip.className = 'empty-tip'
+      tip.textContent = '没有文档'
+      wrap.appendChild(tip)
+      return
+    }
+    const table = document.createElement('table')
+    table.className = 'data-grid'
+    const thead = document.createElement('thead')
+    const hr = document.createElement('tr')
+    if (withOps) {
+      const thOp = document.createElement('th')
+      thOp.className = 'col-op'
+      thOp.textContent = '操作'
+      hr.appendChild(thOp)
+    }
+    for (const c of columns) {
+      const th = document.createElement('th')
+      th.textContent = c
+      if (c === '_id') th.classList.add('is-pk')
+      hr.appendChild(th)
+    }
+    thead.appendChild(hr)
+    table.appendChild(thead)
+    const tbody = document.createElement('tbody')
+    for (const doc of docs) {
+      const tr = document.createElement('tr')
+      if (withOps) {
+        const tdOp = document.createElement('td')
+        tdOp.className = 'col-op'
+        const edit = document.createElement('button')
+        edit.type = 'button'
+        edit.className = 'link-btn'
+        edit.textContent = '编辑'
+        edit.addEventListener('click', () => openDocModal('edit', doc))
+        const del = document.createElement('button')
+        del.type = 'button'
+        del.className = 'link-btn danger'
+        del.textContent = '删除'
+        del.style.marginLeft = '6px'
+        del.addEventListener('click', () => deleteDoc(doc))
+        tdOp.appendChild(edit)
+        tdOp.appendChild(del)
+        tr.appendChild(tdOp)
+      }
+      for (const c of columns) {
+        const td = document.createElement('td')
+        const span = document.createElement('span')
+        const v = doc ? doc[c] : undefined
+        span.className = 'cell-text' + (isNullValue(v) ? ' is-null' : '')
+        span.textContent = formatValue(v)
+        span.title = formatValue(v)
+        td.appendChild(span)
+        tr.appendChild(td)
+      }
+      tbody.appendChild(tr)
+    }
+    table.appendChild(tbody)
+    wrap.appendChild(table)
+  }
+
+  function renderDocs() {
+    const wrap = $('docsGridWrap')
+    if (!state.currentCollection) {
+      wrap.innerHTML = '<div class="empty-tip">在左侧选择集合查看文档；支持 JSON 筛选、排序、新增、修改与删除。</div>'
+      $('pager').hidden = true
+      return
+    }
+    renderDocTable(wrap, state.docs, true)
+    const pages = Math.max(1, Math.ceil(state.total / state.limit))
+    const cur = Math.floor(state.skip / state.limit) + 1
+    $('pager').hidden = false
+    $('pgInfo').textContent = '第 ' + cur + ' / ' + pages + ' 页，共 ' + state.total + ' 条'
+    $('pgPrev').disabled = cur <= 1 || state.busy
+    $('pgNext').disabled = cur >= pages || state.busy
+  }
+
+  async function loadDatabases(prefer) {
+    if (!state.connected) return
+    try {
+      const d = await call('mongo_databases')
+      state.databases = Array.isArray(d.databases) ? d.databases : []
+      let next = prefer || state.currentDb
+      if (!next || !state.databases.includes(next)) {
+        next = state.databases.includes('test') ? 'test' : (state.databases[0] || '')
+      }
+      state.currentDb = next
+      renderDatabases()
+      if (state.currentDb) await loadCollections(state.currentDb)
+    } catch (e) {
+      toast('加载数据库失败：' + errText(e), true)
+    }
+  }
+
+  async function selectDatabase(name) {
+    if (state.busy) return
+    state.currentDb = name
+    state.currentCollection = ''
+    state.collections = []
+    state.docs = []
+    state.total = 0
+    state.skip = 0
+    $('colTitle').textContent = '未选择集合'
+    $('colMeta').textContent = ''
+    renderDatabases()
+    renderCollections()
+    renderDocs()
+    showError('')
+    setUI()
+    await loadCollections(name)
+  }
+
+  async function loadCollections(db) {
+    if (!state.connected || !db) return
+    state.busy = true
+    setUI()
+    try {
+      const d = await call('mongo_collections', { database: db })
+      state.collections = Array.isArray(d.collections) ? d.collections : []
+      if (state.currentCollection && !state.collections.some((c) => c.name === state.currentCollection)) {
+        state.currentCollection = ''
+        state.docs = []
+        state.total = 0
+        $('colTitle').textContent = '未选择集合'
+        $('colMeta').textContent = ''
+        renderDocs()
+      }
+      renderCollections()
+    } catch (e) {
+      toast('加载集合失败：' + errText(e), true)
+    } finally {
+      state.busy = false
+      setUI()
+    }
+  }
+
+  async function selectCollection(name) {
+    if (state.busy) return
+    state.currentCollection = name
+    state.skip = 0
+    state.docs = []
+    state.total = 0
+    renderCollections()
+    setUI()
+    await loadDocs()
+  }
+
+  async function loadDocs(silent) {
+    if (!state.connected || !state.currentCollection || !state.currentDb) return
+    if (!silent) {
+      state.busy = true
+      setUI()
+    }
+    const filter = $('filterInput').value.trim() || '{}'
+    const sort = $('sortInput').value.trim()
+    try {
+      const d = await call('mongo_find', {
+        database: state.currentDb,
+        collection: state.currentCollection,
+        filter,
+        sort,
+        limit: state.limit,
+        skip: state.skip,
+      })
+      state.docs = Array.isArray(d.documents) ? d.documents : []
+      state.total = Number(d.total) || 0
+      state.filter = filter
+      state.sort = sort
+      showError('')
+      $('colTitle').textContent = state.currentDb + '.' + state.currentCollection
+      $('colMeta').textContent = state.docs.length + ' 条 / 共 ' + state.total + ' 条'
+      renderDocs()
+    } catch (e) {
+      if (!silent) {
+        showError('查询失败：' + errText(e))
+        state.docs = []
+        state.total = 0
+        renderDocs()
+      }
+    } finally {
+      if (!silent) {
+        state.busy = false
+        setUI()
+        renderDocs()
+      }
+    }
+  }
+
+  function openDocModal(mode, doc) {
+    if (!state.currentCollection) return
+    state.docMode = mode
+    state.docEditing = doc || null
+    $('docTitle').textContent = mode === 'add' ? '新增文档 · ' + state.currentCollection : '编辑文档 · ' + state.currentCollection
+    $('docError').textContent = ''
+    $('docInput').value = mode === 'edit' && doc ? JSON.stringify(doc, null, 2) : '{\n  \n}'
+    $('docModal').hidden = false
+    $('docInput').focus()
+  }
+
+  function closeDocModal() {
+    $('docModal').hidden = true
+    state.docEditing = null
+  }
+
+  function isPlainObject(v) {
+    return v !== null && typeof v === 'object' && !Array.isArray(v)
+  }
+
+  async function saveDoc() {
+    if (state.busy) return
+    let doc
+    try {
+      doc = JSON.parse($('docInput').value)
+    } catch (e) {
+      $('docError').textContent = 'JSON 格式错误：' + e.message
+      return
+    }
+    if (!isPlainObject(doc)) {
+      $('docError').textContent = '文档必须是 JSON 对象'
+      return
+    }
+    state.busy = true
+    setUI()
+    $('docError').textContent = ''
+    try {
+      if (state.docMode === 'add') {
+        await call('mongo_insert', {
+          database: state.currentDb,
+          collection: state.currentCollection,
+          document: JSON.stringify(doc),
+        })
+        toast('已新增文档')
+      } else {
+        const old = state.docEditing || {}
+        const filter = { _id: old._id }
+        const fields = {}
+        for (const [k, v] of Object.entries(doc)) {
+          if (k === '_id') continue
+          fields[k] = v
+        }
+        await call('mongo_update', {
+          database: state.currentDb,
+          collection: state.currentCollection,
+          filter: JSON.stringify(filter),
+          update: JSON.stringify({ $set: fields }),
+          single: true,
+        })
+        toast('已保存文档')
+      }
+      closeDocModal()
+      await loadDocs(true)
+    } catch (e) {
+      $('docError').textContent = errText(e)
+    } finally {
+      state.busy = false
+      setUI()
+      renderDocs()
+    }
+  }
+
+  async function deleteDoc(doc) {
+    if (state.busy) return
+    if (!confirm('确认删除该文档？')) return
+    state.busy = true
+    setUI()
+    try {
+      await call('mongo_delete', {
+        database: state.currentDb,
+        collection: state.currentCollection,
+        filter: JSON.stringify({ _id: doc._id }),
+        many: false,
+      })
+      toast('已删除文档')
+      await loadDocs(true)
+    } catch (e) {
+      toast('删除失败：' + errText(e), true)
+    } finally {
+      state.busy = false
+      setUI()
+      renderDocs()
+    }
+  }
+
+  async function createCollection() {
+    if (state.busy || !state.currentDb) return
+    const name = prompt('新建集合名称')
+    if (name == null) return
+    const trimmed = name.trim()
+    if (!trimmed) {
+      toast('集合名不能为空', true)
+      return
+    }
+    state.busy = true
+    setUI()
+    try {
+      await call('mongo_create_collection', { database: state.currentDb, name: trimmed })
+      toast('已创建集合 ' + trimmed)
+      await loadCollections(state.currentDb)
+      state.currentCollection = trimmed
+      renderCollections()
+      await loadDocs()
+    } catch (e) {
+      toast('创建失败：' + errText(e), true)
+    } finally {
+      state.busy = false
+      setUI()
+    }
+  }
+
+  async function dropCollection() {
+    if (state.busy || !state.currentCollection) return
+    if (!confirm('确认删除集合「' + state.currentCollection + '」及其全部文档？')) return
+    state.busy = true
+    setUI()
+    try {
+      await call('mongo_drop_collection', { database: state.currentDb, name: state.currentCollection })
+      toast('已删除集合')
+      state.currentCollection = ''
+      state.docs = []
+      state.total = 0
+      await loadCollections(state.currentDb)
+      renderCollections()
+      renderDocs()
+    } catch (e) {
+      toast('删除集合失败：' + errText(e), true)
+    } finally {
+      state.busy = false
+      setUI()
+    }
+  }
+
+  async function connect() {
+    if (state.busy) return
+    state.busy = true
+    setUI()
+    setStatus('正在连接…')
+    try {
+      const d = await call('mongo_connect', {
+        address: $('cUri').value.trim(),
+        database: $('cDb').value.trim(),
+      }, 30000)
+      saveConnForm()
+      state.connected = true
+      state.currentDb = d.database || $('cDb').value.trim()
+      let text = '已连接'
+      if (d.address) text += ' · ' + d.address
+      setStatus(text)
+      toast('MongoDB 连接成功')
+      state.busy = false
+      setUI()
+      await loadDatabases(state.currentDb)
+    } catch (e) {
+      state.connected = false
+      state.busy = false
+      setUI()
+      setStatus('连接失败：' + errText(e))
+      toast('连接失败：' + errText(e), true)
+    }
+  }
+
+  async function disconnect() {
+    if (state.busy) return
+    state.busy = true
+    setUI()
+    try { await call('mongo_disconnect') } catch (e) {}
+    state.connected = false
+    state.databases = []
+    state.collections = []
+    state.currentDb = ''
+    state.currentCollection = ''
+    state.docs = []
+    state.total = 0
+    state.skip = 0
+    state.busy = false
+    setStatus('未连接')
+    renderDatabases()
+    renderCollections()
+    renderDocs()
+    setUI()
+  }
+
+  async function loadStatus() {
+    try {
+      const d = await call('mongo_status')
+      state.connected = !!d.connected
+      if (state.connected) {
+        state.currentDb = d.database || $('cDb').value.trim()
+        let text = '已连接'
+        if (d.address) text += ' · ' + d.address
+        setStatus(text)
+      } else {
+        setStatus('未连接')
+      }
+    } catch (e) {
+      state.connected = false
+      setStatus('未连接')
+    }
+    setUI()
+    if (state.connected) await loadDatabases(state.currentDb)
+  }
+
+  async function runAgg() {
+    if (state.busy || !state.currentCollection) return
+    const pipeline = $('aggInput').value.trim()
+    if (!pipeline) {
+      toast('请输入聚合管道 JSON', true)
+      return
+    }
+    state.busy = true
+    setUI()
+    const box = $('aggResult')
+    box.innerHTML = '<div class="empty-tip">执行中…</div>'
+    try {
+      const d = await call('mongo_aggregate', {
+        database: state.currentDb,
+        collection: state.currentCollection,
+        pipeline,
+      }, 60000)
+      renderDocTable(box, Array.isArray(d.documents) ? d.documents : [], false)
+    } catch (e) {
+      box.innerHTML = ''
+      const err = document.createElement('div')
+      err.className = 'nb-error agg-error'
+      err.textContent = errText(e)
+      box.appendChild(err)
+    } finally {
+      state.busy = false
+      setUI()
+    }
+  }
+
+  $('btnConn').addEventListener('click', connect)
+  $('btnDisc').addEventListener('click', disconnect)
+  $('btnDbs').addEventListener('click', () => loadDatabases(state.currentDb))
+  $('btnCols').addEventListener('click', () => loadCollections(state.currentDb))
+  $('btnAddCol').addEventListener('click', createCollection)
+  $('btnDropCol').addEventListener('click', dropCollection)
+  $('tabDocs').addEventListener('click', () => showTab('docs'))
+  $('tabAgg').addEventListener('click', () => showTab('agg'))
+  $('btnRefresh').addEventListener('click', () => {
+    if (!state.connected) return
+    if (state.tab === 'agg') runAgg()
+    else if (state.currentCollection) loadDocs()
+    else if (state.currentDb) loadCollections(state.currentDb)
+    else loadDatabases(state.currentDb)
+  })
+  $('btnQuery').addEventListener('click', () => {
+    state.skip = 0
+    loadDocs()
+  })
+  $('filterInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); state.skip = 0; loadDocs() }
+  })
+  $('sortInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); state.skip = 0; loadDocs() }
+  })
+  $('pgPrev').addEventListener('click', () => {
+    if (state.skip >= state.limit && !state.busy) {
+      state.skip = Math.max(0, state.skip - state.limit)
+      loadDocs()
+    }
+  })
+  $('pgNext').addEventListener('click', () => {
+    const pages = Math.max(1, Math.ceil(state.total / state.limit))
+    const cur = Math.floor(state.skip / state.limit) + 1
+    if (cur < pages && !state.busy) {
+      state.skip += state.limit
+      loadDocs()
+    }
+  })
+  $('pageSize').addEventListener('change', (e) => {
+    state.limit = Number(e.target.value) || 50
+    state.skip = 0
+    if (state.currentCollection) loadDocs()
+  })
+  $('btnAddDoc').addEventListener('click', () => openDocModal('add'))
+  $('docClose').addEventListener('click', closeDocModal)
+  $('docCancel').addEventListener('click', closeDocModal)
+  $('docSave').addEventListener('click', saveDoc)
+  $('docModal').addEventListener('click', (e) => {
+    if (e.target === $('docModal')) closeDocModal()
+  })
+  $('btnRunAgg').addEventListener('click', runAgg)
+
+  setInterval(async () => {
+    if (!state.connected || state.busy || !$('autoRefresh').checked) return
+    if (state.tab !== 'docs' || !state.currentCollection) return
+    if (!$('docModal').hidden) return
+    const active = document.activeElement
+    if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')) return
+    await loadDocs(true)
+  }, 3000)
+
+  loadConnForm()
+  setUI()
+  renderDatabases()
+  renderCollections()
+  renderDocs()
+  loadStatus()
+})()
+</script>

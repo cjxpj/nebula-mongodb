@@ -16,8 +16,23 @@
 .制表:$解码 ASCII 9$
 .退格:$解码 ASCII 8$
 .换页:$解码 ASCII 12$
+.mongo面板连接:
+.mongo面板地址:
+.mongo面板库:
 
-// 数据库.创建mongodb：创建 MongoDB 连接对象。
-//@注册 数据库.创建mongodb
-[公开函数]MongoDB创建连接 地址 默认库 失败默认
-$Mongo创建 %地址% %默认库% %失败默认%$
+// 服务器启动：登记管理面板的 MongoDB 面板事件。
+[广播函数]服务器启动 服务器=任意
+事:new $事件$
+如果:%事%!=
+    $事.监听 mongo_status %函数@Mongo状态%$
+    $事.监听 mongo_connect %函数@Mongo连接%$
+    $事.监听 mongo_disconnect %函数@Mongo断开%$
+    $事.监听 mongo_databases %函数@Mongo库列表%$
+    $事.监听 mongo_collections %函数@Mongo集合列表%$
+    $事.监听 mongo_create_collection %函数@Mongo创建集合%$
+    $事.监听 mongo_drop_collection %函数@Mongo删除集合%$
+    $事.监听 mongo_find %函数@Mongo查询%$
+    $事.监听 mongo_insert %函数@Mongo插入%$
+    $事.监听 mongo_update %函数@Mongo更新%$
+    $事.监听 mongo_delete %函数@Mongo删除%$
+    $事.监听 mongo_aggregate %函数@Mongo聚合%$

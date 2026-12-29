@@ -1,0 +1,7 @@
+{
+  "title": "MongoDB",
+  "icon": "DataAnalysis",
+  "group": "设置",
+  "order": 33,
+  "page": "index.html"
+}
