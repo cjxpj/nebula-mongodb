@@ -1,5 +1,8 @@
 
 [f]初始化
+忽:$临时写 mongo::面板::连接 空 0$
+忽:$临时写 mongo::面板::地址 空 0$
+忽:$临时写 mongo::面板::库 空 0$
 .左方:$解码 ASCII 91$
 .右方:$解码 ASCII 93$
 .左花:$解码 ASCII 123$
@@ -16,9 +19,6 @@
 .制表:$解码 ASCII 9$
 .退格:$解码 ASCII 8$
 .换页:$解码 ASCII 12$
-.mongo面板连接:
-.mongo面板地址:
-.mongo面板库:
 
 // 服务器启动：登记管理面板的 MongoDB 面板事件。
 [广播函数]服务器启动 服务器=任意
@@ -36,3 +36,4 @@
     $事.监听 mongo_update %函数@Mongo更新%$
     $事.监听 mongo_delete %函数@Mongo删除%$
     $事.监听 mongo_aggregate %函数@Mongo聚合%$
+
