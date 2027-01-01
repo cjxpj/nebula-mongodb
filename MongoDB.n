@@ -1022,7 +1022,8 @@ const 数:$JSON长度 %项%$
     信息:文档数组不能为空
     $抛出 数据库 %信息%$
 如果尾
-let docs,ids:[]
+let docs:[]
+let ids:[]
 let 序:0
 条件循环:%序%<%数%
     doc:$JSON解析 %项% %序%$
