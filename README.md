@@ -1,8 +1,8 @@
 # MongoDB
 
-MongoDB 连接库（纯词库协议实现），并在管理面板「设置 → MongoDB」提供实时连接、集合与文档管理面板。
+直连 MongoDB 完成文档增删改查、聚合与索引管理，并在管理面板「设置 → MongoDB」提供实时连接、集合与文档编辑面板。
 
-- 版本：1.1.7
+- 版本：1.1.8
 - 地址：`github.com/cjxpj/nebula-mongodb`
 
 ## 引入
